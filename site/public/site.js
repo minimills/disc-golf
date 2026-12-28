@@ -110,13 +110,55 @@ new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.
 // 3D course. The page works without it, so failures only leave the still picture.
 async function start() {
   if (preview) return;
-  const { createGame } = await import('/game.js');
+  const [{ createGame }, { drawScorecard, toPar }] = await Promise.all([import('/game.js'), import('/scorecard.js')]);
   const hero = $('.hero'), canvas = $('#scene'), ui = $('#game');
   const month = new Date().getMonth();
   const season = [11, 0, 1, 2].includes(month) ? 'winter' : month >= 8 ? 'fall' : 'summer';
-  const el = Object.fromEntries(['n', 'name', 'info', 'msg', 'tip', 'pad', 'card', 'term', 'score', 'total', 'next', 'again', 'throw', 'left', 'right', 'exit', 'sound'].map((k) => [k, $('#g-' + k)]));
+  const el = Object.fromEntries(['n', 'name', 'info', 'msg', 'tip', 'pad', 'card', 'term', 'score', 'total', 'next', 'again', 'throw', 'left', 'right', 'exit', 'sound', 'round', 'done', 'pic', 'save', 'ig', 'fb', 'x', 'cap', 'note', 'pass', 'replay'].map((k) => [k, $('#g-' + k)]));
   let hole = 0, opener, msgTimer;
   const say = (t) => { el.msg.textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(() => { el.msg.textContent = ''; }, 2600); };
+
+  // End of the round: the scorecard picture, ways to post it, and what to do next.
+  let caption = '', file;
+  const touch = matchMedia('(pointer: coarse)').matches, apple = /iPhone|iPad|Macintosh/.test(navigator.userAgent) && touch;
+  const canSend = () => touch && navigator.canShare?.({ files: [file] });
+  const send = async (note) => {
+    const failed = navigator.share({ files: [file] }).then(() => false, (e) => e.name !== 'AbortError');
+    el.note.textContent = await note;
+    if (await failed) { download(); el.note.textContent = 'Sharing did not open, so the picture was downloaded instead.'; }
+  };
+  const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3); };
+  const finish = async (term, card, diff, played) => {
+    const pars = holes.map((_, i) => parOf(i + 1)), scores = holes.map((_, i) => card[i + 1] || 0), total = scores.reduce((a, b) => a + b, 0);
+    const date = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+    caption = `Check out my digital score at @belfastdiscgolfpei: ${total} throws, ${diff ? toPar(diff) : 'even par'} through ${played} hole${played > 1 ? 's' : ''}! #belfastdiscgolfpei`;
+    el.done.textContent = `${term.replace('!', '')} on 18. Round done.`;
+    el.pic.setAttribute('aria-label', `Scorecard, ${total} throws. ${scores.map((s, i) => `Hole ${i + 1}, par ${pars[i]}: ${s || 'not played'}`).join('. ')}`);
+    el.cap.textContent = caption; el.note.textContent = '';
+    el.x.href = `https://x.com/intent/post?text=${encodeURIComponent(caption)}`;
+    const picked = [el.save, el.ig, el.fb]; picked.forEach((b) => { b.disabled = true; });
+    el.round.hidden = false; el.round.scrollTop = 0; el.done.focus({ preventScroll: true });
+    // Drawn before any tap, because browsers only open the share sheet straight from one.
+    const blob = await drawScorecard(el.pic, { pars, scores, tee, date });
+    if (!blob) { el.note.textContent = 'The picture could not be made. Take a screenshot instead.'; return; }
+    file = new File([blob], 'belfast-disc-golf-scorecard.png', { type: 'image/png' });
+    picked.forEach((b) => { b.disabled = false; });
+  };
+  // Instagram and Facebook do not accept a caption from a website, so it goes on the clipboard to paste.
+  const post = (name, url) => async () => {
+    const copy = navigator.clipboard ? navigator.clipboard.writeText(caption).then(() => true, () => false) : Promise.resolve(false);
+    const paste = (first) => copy.then((ok) => `${first}, then paste the caption${ok ? '. It is already copied.' : ' above.'}`);
+    if (canSend()) return send(paste(`Pick ${name}`));
+    download(); window.open(url, '_blank', 'noopener');
+    el.note.textContent = await paste('Picture downloaded. Add it to your post');
+  };
+  el.ig.onclick = post('Instagram', 'https://www.instagram.com/');
+  el.fb.onclick = post('Facebook', 'https://www.facebook.com/');
+  // iPhones only add to Photos through the share sheet. Elsewhere a download shows up in the gallery.
+  el.save.onclick = () => {
+    if (apple && canSend()) send('Choose Save Image to add it to Photos.');
+    else { download(); el.note.textContent = 'Picture saved to your downloads.'; }
+  };
 
   const game = createGame(canvas, {
     holes, season, calm,
@@ -129,11 +171,13 @@ async function start() {
       const term = throws === 1 ? 'Ace!' : d <= -3 ? 'Albatross' : { '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' }[d] || `${d} over par`;
       const card = store.get(cardKey()) || {}; card[hole] = throws; store.set(cardKey(), card); showCard();
       const played = Object.keys(card).filter((k) => holes[k - 1]), diff = played.reduce((a, k) => a + card[k] - parOf(k), 0);
+      el.pad.hidden = true; el.msg.textContent = '';
+      if (hole === 18) return finish(term, card, diff, played.length);
       el.term.textContent = holes[hole - 1].name;
       el.score.textContent = term;
       el.total.textContent = `${throws} throw${throws > 1 ? 's' : ''}. Your card: ${diff === 0 ? 'even' : diff > 0 ? '+' + diff : diff} through ${played.length}.`;
-      el.next.textContent = hole < 18 ? `Hole ${hole + 1}: ${holes[hole].name}` : 'One more round';
-      el.card.hidden = false; el.pad.hidden = true; el.msg.textContent = ''; el.score.focus({ preventScroll: true });
+      el.next.textContent = `Hole ${hole + 1}: ${holes[hole].name}`;
+      el.card.hidden = false; el.score.focus({ preventScroll: true });
     },
   });
   if (!game) return;
@@ -145,7 +189,7 @@ async function start() {
   const play = (n) => {
     hole = n;
     const h = holes[n - 1];
-    $('#g-hole').dataset.tee = tee; el.n.textContent = n; el.name.textContent = h.name; el.card.hidden = true;
+    $('#g-hole').dataset.tee = tee; el.n.textContent = n; el.name.textContent = h.name; el.card.hidden = el.round.hidden = true;
     $('#game input[value="0"]').checked = true;
     game.play(n, tee);
   };
@@ -167,7 +211,9 @@ async function start() {
   };
   $$('[data-play]').forEach((b) => { b.hidden = false; b.onclick = () => open(+b.dataset.play, b); });
   el.exit.onclick = () => close();
-  el.next.onclick = () => { if (hole < 18) { play(hole + 1); el.throw.focus(); } else close('#clubhouse'); };
+  el.next.onclick = () => { play(hole + 1); el.throw.focus(); };
+  el.replay.onclick = () => { store.set(cardKey(), {}); showCard(); play(1); el.throw.focus(); };
+  el.pass.onclick = (e) => { e.preventDefault(); close('#passes'); };
   el.again.onclick = () => { play(hole); el.throw.focus(); };
   el.sound.onclick = () => { const on = el.sound.getAttribute('aria-pressed') !== 'true'; el.sound.setAttribute('aria-pressed', on); game.sound(on); };
   $$('[name=curve]').forEach((r) => r.onchange = () => game.curve(+r.value));

@@ -12,6 +12,10 @@ const ICONS = {
   pen: '<path d="M4 20l1-4L16 5l3 3L8 19zM13 8l3 3"/>', pin: '<path d="M12 21s7-6.200 7-11.500A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',
   phone: '<path d="M6 4h3l1.500 4.500L8.500 10a12 12 0 005.500 5.500l1.500-2L20 15v3a2 2 0 01-2 2A14 14 0 014 6a2 2 0 012-2z"/>',
   sound: '<path d="M5 9.500v5h3.500L13 18V6L8.500 9.500zM16.500 9a4 4 0 010 6"/>', mute: '<path d="M5 9.500v5h3.500L13 18V6L8.500 9.500zM16.500 9.500l4 5M20.500 9.500l-4 5"/>',
+  save: '<path d="M12 4v11M7 10.500l5 5 5-5M5 20h14"/>',
+  instagram: '<rect x="3.500" y="3.500" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="16.800" cy="7.200" r=".6"/>',
+  facebook: '<path fill="currentColor" stroke="none" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/>',
+  x: '<path fill="currentColor" stroke="none" transform="translate(2 2) scale(.83)" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/>',
 };
 export const icon = (n) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -124,6 +128,11 @@ export function render(c, { preview = false } = {}) {
     <div class="g-row"><button class="round" id="g-left" aria-label="Aim left">${icon('left')}</button><button class="throw" id="g-throw"><i></i><span>Hold to throw</span></button><button class="round" id="g-right" aria-label="Aim right">${icon('right')}</button></div>
   </div>
   <div class="g-card" id="g-card" hidden><p id="g-term"></p><h2 id="g-score" tabindex="-1"></h2><p id="g-total"></p><div class="row"><button class="btn hot" id="g-next"></button><button class="btn line" id="g-again">Throw it again</button></div></div>
+  <div class="g-round" id="g-round" hidden><h2 id="g-done" tabindex="-1"></h2>
+    <canvas id="g-pic" role="img" width="1080" height="1350"></canvas>
+    <div class="g-acts"><div class="g-share"><button class="btn ink" id="g-save">${icon('save')}Save<span class="sr"> picture</span></button><button class="round" id="g-ig" aria-label="Post to Instagram">${icon('instagram')}</button><button class="round" id="g-fb" aria-label="Post to Facebook">${icon('facebook')}</button><a class="round" id="g-x" aria-label="Post to X" ${ext}>${icon('x')}</a></div>
+    <p class="g-cap" id="g-cap"></p><p class="g-note" id="g-note" role="status"></p>
+    <div class="row"><a class="btn hot" id="g-pass" href="#passes">Buy a pass</a><button class="btn line" id="g-replay">Play again</button></div></div></div>
 </section>
 
 <main>

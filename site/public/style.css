@@ -83,6 +83,14 @@ input:focus-visible+span{outline:3px solid var(--sun);outline-offset:-2px}
 .throw i{position:absolute;inset:0;background:var(--sun);transform-origin:left;transform:scaleX(var(--p,0))}.throw span{position:relative}
 .g-card{position:absolute;inset:auto 16px calc(16px + env(safe-area-inset-bottom));max-width:440px;margin:0 auto;background:var(--white);color:var(--ink);border-radius:24px;padding:24px;animation:up .45s var(--ease)}
 .g-card h2{font-size:2.750rem;outline:0;box-shadow:none;margin:2px 0 8px}.g-card .row{margin-top:18px}.g-card .btn{flex:1 1 auto}
+.g-round{position:absolute;inset:auto 16px calc(16px + env(safe-area-inset-bottom));max-width:440px;max-height:calc(100% - 92px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;margin:0 auto;background:var(--white);color:var(--ink);border-radius:24px;padding:16px;animation:up .45s var(--ease)}
+.g-round h2{font-size:1.250rem;outline:0;box-shadow:none;margin-bottom:10px}
+.g-round canvas{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:12px;background:var(--spruce)}
+.g-share{display:flex;gap:8px;margin-top:12px}.g-share .btn{flex:1;gap:8px;padding-inline:12px}.g-share .round{width:52px;height:52px}
+.g-round button:disabled{opacity:.5;cursor:default}
+.g-cap{margin-top:10px;font-size:.950rem;line-height:1.4;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.g-note{font-size:.950rem;line-height:1.4;font-weight:800}.g-note:not(:empty){margin-top:6px}
+.g-round .row{margin-top:12px;flex-wrap:nowrap}.g-round .row .btn{flex:1;padding-inline:12px}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 
 /* Course */
@@ -254,3 +262,4 @@ address{font-style:normal;font-weight:800;font-size:1.350rem;margin:16px 0 6px}.
 @media(max-height:520px) and (orientation:landscape){.hero{min-height:360px}h1{font-size:2.200rem}.hero-text{padding-bottom:14px;max-width:62%}.hero-text p{margin:8px 0 12px}.seasons{margin-top:4px}.bar{padding-block:8px}.g-tip{display:none}.g-pad{margin:auto 0 0 auto;max-width:380px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important}}
 @media(min-width:1000px){.legal{padding-bottom:0}}
+@media(max-height:520px) and (min-width:600px){.g-round{max-width:680px;display:grid;grid-template-columns:240px 1fr;gap:0 20px}.g-round h2{grid-column:1/-1}.g-share{margin-top:0}}
